@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rust in Bites</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202e;--mute:#5b6b7c;--rust:#b7410e;--ok:#1b8a5a;--okbg:#dff4ea;--bad:#b3261e;--badbg:#fbe4e1;--code:#14202e;--codeink:#e8eef5;--line:#d3dae1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1620;--card:#172333;--ink:#e8eef5;--mute:#98a8b9;--rust:#f0814a;--ok:#5fd6a0;--okbg:#14382b;--bad:#ff8a80;--badbg:#3d1c1a;--code:#0a1119;--line:#2a3a4d}}
+:root[data-theme="dark"]{--bg:#0e1620;--card:#172333;--ink:#e8eef5;--mute:#98a8b9;--rust:#f0814a;--ok:#5fd6a0;--okbg:#14382b;--bad:#ff8a80;--badbg:#3d1c1a;--code:#0a1119;--line:#2a3a4d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.5 "Bricolage Grotesque",system-ui,sans-serif;min-height:100vh}
+main{max-width:620px;margin:0 auto;padding:20px 18px 48px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.xp{color:var(--rust);font-weight:800}
+.bar{display:flex;gap:5px;margin-bottom:22px}
+.bar i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.bar i.done{background:var(--rust)}
+.bar i.now{background:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 22px}
+.t{font-size:13px;color:var(--mute);margin:0 0 6px}
+h2{font-size:30px;line-height:1.15;margin:0 0 12px;font-weight:800}
+p{margin:0 0 14px;max-width:60ch}
+pre{background:var(--code);color:var(--codeink);font:500 16px/1.6 "JetBrains Mono",ui-monospace,monospace;padding:14px 16px;border-radius:12px;overflow-x:auto;margin:0 0 18px}
+.q{font-weight:700;margin:6px 0 10px}
+.opts{display:grid;gap:10px}
+button{font:inherit;cursor:pointer}
+.opt{text-align:left;background:transparent;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.opt:hover{border-color:var(--ink)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.no{border-color:var(--bad);background:var(--badbg)}
+.opt:disabled{cursor:default}
+.fb{margin:16px 0 0;padding:12px 14px;border-radius:12px;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg)}.fb.no{background:var(--badbg)}
+.go{margin-top:16px;background:var(--rust);color:#fff;border:0;border-radius:12px;padding:13px 22px;font-weight:800;display:none}
+.go.show{display:inline-block}
+.go.alt{display:inline-block;background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Rust in bites</h1><button class="opt" id="home" style="display:none;padding:6px 14px">Home</button><span class="xp" id="xp">0 XP</span></header>
+<div class="bar" id="bar"></div>
+<div class="card" id="card"></div>
+</main>
+<script>
+const L=[
+{t:"Rust",h:"What is Rust?",p:"Code is text that tells a computer what to do. A compiler turns it into a program. Rust’s compiler checks your work first and explains mistakes, so many bugs never reach users.",c:"fn main() {\n    println!(\"Hello, world!\");\n}",q:"Where does every Rust program start?",o:["fn main","fn start","println!"],a:0,e:"fn main is the entry point. println! is a macro that prints a line of text."},
+{t:"Setup",h:"Run your first program",p:"Install Rust from rustup.rs, open a terminal, then let Cargo make and run a project. Edit src/main.rs, save, and run it again. VS Code with the rust-analyzer extension is a good editor.",c:"cargo new hello\ncd hello\ncargo run",q:"What does cargo run do?",o:["Builds and runs your program","Installs Rust","Deletes the project"],a:0,e:"cargo new makes the folder, and cargo run compiles and starts it. You should see Hello, world!"},
+{t:"Variables",h:"Locked by default",p:"In Rust, a variable can’t change once you set it. This stops bugs where something changes behind your back.",c:"let x = 5;\nx = 6;",q:"What happens when this compiles?",o:["x becomes 6","Compiler error","It crashes at runtime"],a:1,e:"Rust refuses to compile it. Write let mut x = 5; to say “this one may change.”"},
+{t:"Types",h:"Numbers have sizes",p:"Rust wants to know how big a number is. i32 is a signed 32-bit integer. u32 is unsigned, so it can’t go below zero.",c:"let age: u32 = 30;\nlet temp: i32 = -5;",q:"Which type can hold -5?",o:["u32","i32","Both"],a:1,e:"Only signed types (i8, i32, i64…) hold negatives. The u stands for unsigned."},
+{t:"Functions",h:"The last line is the answer",p:"No return keyword needed. The last expression, with no semicolon, is what the function gives back.",c:"fn add(a: i32, b: i32) -> i32 {\n    a + b\n}",q:"What happens if you write a + b; (with a semicolon)?",o:["Nothing, it works the same","Error: the function returns nothing","It returns 0"],a:1,e:"A semicolon turns the expression into a statement, which has no value. The compiler complains that you promised an i32."},
+{t:"Ownership",h:"Every value has one owner",p:"Rust’s big idea. Assigning a String to a new variable moves it. The old variable is no longer allowed to use it.",c:"let a = String::from(\"hi\");\nlet b = a;\nprintln!(\"{a}\");",q:"What does this do?",o:["Prints hi","Prints hi twice","Compiler error: a was moved"],a:2,e:"After let b = a, only b owns the text. This is how Rust frees memory safely with no garbage collector."},
+{t:"Borrowing",h:"Look, don’t take",p:"Put & in front to borrow a value. The function can read it, and you keep ownership.",c:"fn len(s: &String) -> usize {\n    s.len()\n}\nlet n = len(&a);",q:"How do you let a function read a String without taking it?",o:["Pass &a","Pass a","Pass a twice"],a:0,e:"&a is a reference. Add &mut when the function needs to change it."},
+{t:"Option",h:"No null, ever",p:"Rust has no null. A value that might be missing is wrapped in Option, which is either Some(value) or None. You must handle both.",c:"let name: Option<&str> = None;",q:"What does Rust use instead of null?",o:["Nil","Option","Maybe"],a:1,e:"Because the type says “might be missing,” the compiler forces you to deal with it. No surprise null crashes."},
+{t:"match",h:"Branch on every case",p:"match checks a value against patterns. The compiler makes sure you covered everything. The underscore catches the rest.",c:"match n {\n    1 => \"one\",\n    2 => \"two\",\n    _ => \"many\",\n}",q:"What does _ mean here?",o:["Catch-all for anything else","Ignore errors","Start a loop"],a:0,e:"It matches any value not listed above. Leave it out and Rust refuses to compile until every case is handled."},
+{t:"Loops",h:"Ranges stop one short",p:"for loops walk through a range. The end number is left out, so 0..3 gives 0, 1, 2. Write 0..=3 to include the end.",c:"for i in 0..3 {\n    println!(\"{i}\");\n}",q:"How many times does this loop run?",o:["2","3","4"],a:1,e:"It runs for 0, 1 and 2, so three times."},
+{t:"Shadowing",h:"Reuse a name on purpose",p:"Writing let again with the same name makes a brand new variable that hides the old one. It can even have a different type.",c:"let x = \"5\";\nlet x: i32 = x.parse().unwrap();",q:"Is redeclaring x with a new type legal?",o:["Yes, it shadows the old x","No, x is locked","Only with mut"],a:0,e:"mut changes a value. Shadowing replaces the variable, so the type can change too."},
+{t:"if",h:"if gives back a value",p:"if is an expression, so you can assign its result straight to a variable.",c:"let s = if n > 0 { \"pos\" } else { \"neg\" };",q:"What must be true of both branches?",o:["Same type","Same length","Both end in semicolons"],a:0,e:"The variable has one type, so every branch must produce that type."},
+{t:"Vec",h:"A list that grows",p:"Arrays have a fixed size. Vec is the growable list you will use most of the time.",c:"let mut v = vec![1, 2];\nv.push(3);",q:"Which grows at runtime?",o:["[i32; 3]","Vec<i32>","Both"],a:1,e:"An array’s length is part of its type. A Vec lives on the heap and can grow."},
+{t:"Strings",h:"Two kinds of text",p:"&str is a borrowed view of text. String owns its text and can grow.",c:"let a: &str = \"hi\";\nlet b: String = a.to_string();",q:"Which one owns its text?",o:["&str","String","Neither"],a:1,e:"Use &str for function inputs when you only need to read. Use String when you need to own or change it."},
+{t:"Structs",h:"Group related data",p:"A struct bundles named fields into one type.",c:"struct User {\n    name: String,\n    age: u32,\n}\nlet u = User { name: \"Ana\".to_string(), age: 30 };",q:"How do you read the age?",o:["u.age","u[\"age\"]","u->age"],a:0,e:"Fields use a dot, just like in most languages."},
+{t:"Methods",h:"Attach functions to a type",p:"An impl block adds methods. The first parameter says how the method touches the value.",c:"impl User {\n    fn greet(&self) -> String {\n        format!(\"Hi {}\", self.name)\n    }\n}",q:"What does &self mean?",o:["The method borrows the struct","The method deletes the struct","The method is private"],a:0,e:"&self borrows to read. &mut self borrows to change. self takes ownership."},
+{t:"Enums",h:"Variants that carry data",p:"A Rust enum is one of several shapes, and each shape can hold its own data. Option is just an enum.",c:"enum Shape {\n    Circle(f64),\n    Rect(f64, f64),\n}",q:"What makes Rust enums special?",o:["Variants can carry data","They are only numbers","They can’t be used with match"],a:0,e:"Combine them with match and the compiler checks you handled every shape."},
+{t:"Result",h:"Errors are values",p:"Rust has no exceptions. A function that can fail returns Result, which is either Ok(value) or Err(error).",c:"fn parse(s: &str) -> Result<i32, std::num::ParseIntError> {\n    s.parse::<i32>()\n}",q:"What are the two outcomes of Result?",o:["Some and None","Ok and Err","True and False"],a:1,e:"Some and None belong to Option. Result uses Ok and Err."},
+{t:"The ? operator",h:"Pass errors upward",p:"Put ? after a Result to unwrap the Ok, or return the error from your function right away.",c:"let n: i32 = s.parse()?;",q:"What does ? do when it sees an Err?",o:["Returns the error early","Ignores it","Crashes with no message"],a:0,e:"It replaces long match blocks for error plumbing."},
+{t:"unwrap",h:"The panic button",p:"unwrap pulls out the value, but panics (crashes) on Err or None. Fine for quick experiments, risky in real code.",c:"let n: i32 = \"abc\".parse().unwrap();",q:"What happens here?",o:["n is 0","The program panics","Compiler error"],a:1,e:"“abc” isn’t a number, so parse returns Err and unwrap panics. Prefer ? or match."},
+{t:"&mut rules",h:"Many readers or one writer",p:"You may have many shared borrows, or exactly one mutable borrow, never both at once. This prevents data races at compile time.",c:"let mut s = String::new();\nlet a = &mut s;\nlet b = &mut s;\na.push('x');",q:"What happens?",o:["Compiles fine","Error: two mutable borrows","Prints x"],a:1,e:"a is still in use when b is created, so the compiler rejects it."},
+{t:"HashMap",h:"Key and value lookup",p:"HashMap stores pairs. Looking up a key might miss, so get returns an Option.",c:"use std::collections::HashMap;\nlet mut m = HashMap::new();\nm.insert(\"a\", 1);",q:"What does m.get(\"a\") return?",o:["Option<&i32>","i32","String"],a:0,e:"Some(&1) if present, None if not. Option shows up everywhere."},
+{t:"Traits",h:"Promises a type can make",p:"A trait lists methods a type must have. It’s like an interface.",c:"trait Speak {\n    fn speak(&self) -> String;\n}\nimpl Speak for Dog {\n    fn speak(&self) -> String { \"Woof\".into() }\n}",q:"What is a trait closest to?",o:["An interface","A loop","A variable"],a:0,e:"Any type that implements Speak can be used wherever Speak is required."},
+{t:"Generics",h:"Write it once for any type",p:"A letter like T stands in for a type you pick later. No runtime cost, because Rust generates a copy per type.",c:"fn first<T>(v: &[T]) -> &T {\n    &v[0]\n}",q:"What is T?",o:["A placeholder for any type","A thread","A trait named T"],a:0,e:"first works for numbers, strings or your own structs."},
+{t:"Lifetimes",h:"How long a borrow lasts",p:"Lifetime labels like 'a tell the compiler how long references stay valid, so you never hold a dangling pointer.",c:"fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {\n    if x.len() > y.len() { x } else { y }\n}",q:"What do lifetimes describe?",o:["How long references stay valid","How fast code runs","How many times a loop runs"],a:0,e:"Here the result can’t outlive either input. Most of the time Rust infers them for you."},
+{t:"Closures",h:"Tiny inline functions",p:"|x| ... is a closure. Chain them with iterators to transform data without manual loops.",c:"let sq: Vec<i32> = vec![1, 2, 3]\n    .iter()\n    .map(|x| x * x)\n    .collect();",q:"What is |x| x * x?",o:["A closure","A pipe operator","A macro"],a:0,e:"The result is [1, 4, 9]. Iterators are lazy until collect runs them."},
+{t:"Box",h:"Put it on the heap",p:"Box<T> stores a value on the heap and owns it. You need it for recursive types and trait objects.",c:"let b = Box::new(5);",q:"What does Box do?",o:["Stores a value on the heap","Locks a value","Copies a value"],a:0,e:"When b goes out of scope, the heap memory is freed automatically."},
+{t:"Threads",h:"Fearless concurrency",p:"thread::spawn runs code in parallel. The move keyword hands the closure ownership of what it uses.",c:"let h = std::thread::spawn(move || {\n    println!(\"hi\");\n});\nh.join().unwrap();",q:"Why the move keyword?",o:["The thread takes ownership of what it uses","It moves the thread to another CPU","It speeds up printing"],a:0,e:"The thread might outlive this function, so it can’t just borrow."},
+{t:"Arc and Mutex",h:"Share safely across threads",p:"Arc lets many threads own the same value. Mutex lets only one change it at a time.",c:"let c = Arc::new(Mutex::new(0));",q:"Why use both?",o:["Shared ownership plus one writer at a time","To make code faster","To avoid writing types"],a:0,e:"Arc is shared ownership. Mutex is the lock. Rust won’t compile unsafe sharing."},
+{t:"Macros",h:"The bang means macro",p:"Names ending in ! are macros. They generate code before compiling, which is how println! takes any number of arguments.",c:"println!(\"hi\");\nvec![1, 2];",q:"What does the ! mean?",o:["It’s a macro call","Logical not","The code is unsafe"],a:0,e:"You can write your own with macro_rules!, but you rarely need to."},
+{t:"Cargo",h:"Your build tool",p:"Cargo creates projects, downloads crates (libraries), compiles and runs. You will use it every day.",c:"cargo new hello\ncargo run\ncargo test",q:"Which command compiles and runs?",o:["cargo run","cargo go","cargo new"],a:0,e:"cargo new makes a project, cargo run builds and runs it, and cargo add pulls in a crate."},
+{t:"Tests",h:"Tests live next to the code",p:"Mark a function with #[test] and Cargo finds it automatically.",c:"#[test]\nfn adds() {\n    assert_eq!(2 + 2, 4);\n}",q:"How do you run tests?",o:["cargo test","cargo check","cargo fmt"],a:0,e:"A failed assert_eq! panics, and Cargo reports that test as failed."},
+{t:"Game loop",h:"Games repeat one cycle",p:"Every game repeats three steps many times a second: read input, update the world, draw the frame. The macroquad crate makes a first 2D game short.",c:"loop {\n    if is_key_down(KeyCode::Right) { x += 4.0; }\n    clear_background(BLACK);\n    draw_rectangle(x, y, 40.0, 40.0, GREEN);\n    next_frame().await;\n}",q:"What is the game loop?",o:["Input, update, draw, repeated","A for loop over enemies","Code that runs once"],a:0,e:"Run cargo add macroquad to try it in your own project."},
+{t:"Delta time",h:"Same speed on every computer",p:"A fast computer draws more frames per second, so “4 pixels per frame” would run faster there. Multiply speed in pixels per second by delta time, the seconds since the last frame.",c:"let dt = get_frame_time();\nplayer.x += 300.0 * dt;",q:"Why multiply by dt?",o:["Movement speed matches on every computer","To make things slower","Rust requires it"],a:0,e:"Rule of thumb: anything that moves should use speed * dt."},
+{t:"Collisions",h:"Do the boxes touch?",p:"Give every object an invisible rectangle, then ask whether two rectangles overlap.",c:"let player = Rect::new(100.0, 100.0, 40.0, 40.0);\nlet coin = Rect::new(120.0, 110.0, 20.0, 20.0);\nif player.overlaps(&coin) { }",q:"What does overlaps tell you?",o:["Whether the two boxes touch","The distance between them","Which box is bigger"],a:0,e:"The dodging game uses this to reset the score when an enemy hits you."},
+{t:"Apps",h:"Terminal, windows and servers",p:"Rust builds terminal apps (clap), desktop windows (egui, Tauri) and web servers (axum with tokio).",c:"cargo add axum\ncargo add tokio --features full",q:"Which crate is a web framework?",o:["axum","clap","macroquad"],a:0,e:"clap reads command-line flags, and macroquad is for games."},
+{t:"Crates",h:"Borrow other people’s code",p:"Libraries are called crates. Find them on crates.io and read their docs on docs.rs. APIs change, so read the docs for the version you install.",c:"cargo add serde --features derive\ncargo tree",q:"Where do you read a crate’s documentation?",o:["docs.rs","rustup.rs","play.rust-lang.org"],a:0,e:"cargo tree shows every crate your project depends on."},
+{t:"const",h:"Constants never change",p:"const is always immutable, needs a type, and can be declared anywhere. Underscores make big numbers readable.",c:"const MAX_POINTS: u32 = 100_000;",q:"How does const differ from let?",o:["Always immutable and always typed","It can be mut","It is only set at runtime"],a:0,e:"Use const for fixed values like limits and names that the whole program shares."},
+{t:"Scalars",h:"Floats, bool and char",p:"f64 holds decimals, bool is true or false, and char is one Unicode character.",c:"let pi = 3.14;\nlet ok = true;\nlet c = 'z';",q:"Which quotes make a char?",o:["Single quotes","Double quotes","Backticks"],a:0,e:"Double quotes make a string (&str). A char takes four bytes and can be an emoji."},
+{t:"Arrays",h:"Fixed-size lists",p:"An array holds one type and never changes length. Indexing past the end panics at runtime.",c:"let a = [1, 2, 3];\nlet zeros = [0; 5];\nlet first = a[0];",q:"What does [0; 5] make?",o:["Five zeros","Zero fives","A tuple"],a:0,e:"The value comes first, then the count."},
+{t:"Expressions",h:"Statements vs expressions",p:"Statements do something and return nothing. Expressions produce a value. A block ending without a semicolon is an expression.",c:"let y = {\n    let x = 3;\n    x + 1\n};",q:"What is y?",o:["4","3","Nothing"],a:0,e:"The block’s last line has no semicolon, so it is the value."},
+{t:"loop",h:"Loops can return values",p:"loop runs until break. break can carry a value out. Labels like 'outer: let you break an outer loop.",c:"let r = loop {\n    counter += 1;\n    if counter == 10 { break counter * 2; }\n};",q:"What is r when it stops?",o:["20","10","Nothing"],a:0,e:"break counter * 2 hands the value to r."},
+{t:"Slices",h:"Borrow part of a collection",p:"A slice is a reference to a range of items. You can’t change the original while the slice is in use.",c:"let s = String::from(\"hello world\");\nlet w = &s[0..5];",q:"What is w?",o:["hello","hello world","An error"],a:0,e:"The range is start..end with end excluded, and the type is &str."},
+{t:"Copy",h:"Stack, heap, Copy and Clone",p:"Small fixed-size types live on the stack and are copied on assignment. Types that own heap data, like String, move. Call .clone() to copy them on purpose.",c:"let a = 5;\nlet b = a;\nlet s = String::from(\"x\");\nlet t = s.clone();",q:"Which of these is Copy?",o:["i32","String","Vec<i32>"],a:0,e:"Copy types can still be used after assignment. clone can be expensive, so use it deliberately."},
+{t:"Struct tricks",h:"Tuple structs and update syntax",p:"Tuple structs have unnamed fields. ..other fills the remaining fields from another instance.",c:"struct Color(i32, i32, i32);\nlet u2 = User { email: String::from(\"b\"), ..u1 };",q:"What does ..u1 do?",o:["Copies the remaining fields from u1","Deletes u1","Makes a range"],a:0,e:"Fields that aren’t Copy are moved, so u1 may be partly unusable afterward."},
+{t:"if let",h:"Match with one arm",p:"if let handles one pattern and ignores the rest. let else does the same but must leave the function on a miss.",c:"if let Some(n) = maybe {\n    println!(\"{n}\");\n}\nlet Some(m) = maybe else { return };",q:"if let is short for what?",o:["A match with one arm and a catch-all","A loop","A macro"],a:0,e:"It keeps code short when you only care about one case."},
+{t:"Modules",h:"Organize with mod, pub and use",p:"Everything is private by default. pub opens it up, use brings a path into scope, and super:: goes up one module.",c:"mod garden {\n    pub mod veg {\n        pub fn grow() {}\n    }\n}\nuse garden::veg;\nveg::grow();",q:"Which keyword makes an item visible outside its module?",o:["pub","open","export"],a:0,e:"A package holds crates, a crate holds modules, and modules can live in their own files."},
+{t:"UTF-8",h:"Why s[0] doesn’t work",p:"Strings are UTF-8, so one character can take several bytes. Rust refuses to index by number and gives you chars() and slices instead.",c:"for c in \"hello\".chars() { }\nlet n = \"hello\".len();   // bytes",q:"Why can’t you write s[0] on a String?",o:["A character can span several bytes","Strings are encrypted","It is too slow"],a:0,e:"Slicing in the middle of a character panics, so use chars() for real characters."},
+{t:"entry",h:"Insert only if missing",p:"The entry API checks a HashMap key and gives you a handle to add or update it.",c:"*map.entry(\"a\").or_insert(0) += 1;",q:"What does or_insert do?",o:["Inserts a default only if the key is missing","Always overwrites","Removes the key"],a:0,e:"It returns a mutable reference, so += 1 works on the stored value. That makes word counters easy."},
+{t:"stderr",h:"Errors go elsewhere",p:"println! writes to standard output and eprintln! writes to standard error. Keeping them apart lets users save output to a file while still seeing errors.",c:"println!(\"result\");\neprintln!(\"problem\");",q:"Where does eprintln! write?",o:["Standard error","Standard output","A log file"],a:0,e:"In a command-line app, results go to stdout and problems go to stderr."},
+{t:"Closure traits",h:"Fn, FnMut, FnOnce",p:"A closure borrows or takes what it uses. Fn only reads, FnMut changes things, and FnOnce consumes what it captured. move forces ownership.",c:"let s = String::from(\"a\");\nlet f = move || println!(\"{s}\");",q:"What does move do?",o:["The closure takes ownership of what it uses","It runs the closure on another thread","It copies the closure"],a:0,e:"You need move when passing closures to threads."},
+{t:"Drop",h:"Run code at cleanup",p:"The Drop trait lets a type run code when its owner goes out of scope, such as closing a file or unlocking a mutex.",c:"impl Drop for Guard {\n    fn drop(&mut self) {\n        println!(\"bye\");\n    }\n}",q:"When does drop run?",o:["Automatically at end of scope","Only when you call it","Never"],a:0,e:"To free something early, call std::mem::drop(x). You can’t call .drop() directly."},
+{t:"Weak",h:"Break reference cycles",p:"If two Rc values point at each other, their counts never reach zero and memory leaks. Weak<T> points without owning.",c:"let parent = Rc::downgrade(&leaf_parent);",q:"What breaks a reference cycle?",o:["Weak<T>","Box<T>","Arc<T>"],a:0,e:"You upgrade a Weak to get an Option<Rc<T>>, which is None if the value is gone."},
+{t:"Channels",h:"Send messages between threads",p:"A channel has a sender and a receiver. mpsc means multiple producer, single consumer.",c:"let (tx, rx) = mpsc::channel();\nthread::spawn(move || tx.send(1).unwrap());\nlet n = rx.recv().unwrap();",q:"What does mpsc stand for?",o:["Multiple producer, single consumer","Memory-protected shared cell","Most popular string channel"],a:0,e:"Clone tx to have several producers. Sending moves the value, so the sender can’t use it afterward."},
+{t:"Send/Sync",h:"Thread safety markers",p:"Send means a type can move to another thread. Sync means it can be shared by reference. The compiler checks both automatically.",c:"// Rc<T> is not Send\n// Arc<T> is Send",q:"Which type can’t be sent to another thread?",o:["Rc<T>","Arc<T>","i32"],a:0,e:"Rc uses a non-atomic counter, so sharing it across threads could corrupt it."},
+{t:"async",h:"Wait without blocking",p:"An async fn returns a future. Nothing runs until you .await it, and you need a runtime like tokio to drive futures.",c:"async fn hello() -> String {\n    \"hi\".to_string()\n}\nlet s = hello().await;",q:"What does .await do?",o:["Pauses this task until the future is ready, without blocking the thread","Spawns a new thread","Makes code run faster"],a:0,e:"Futures are lazy. They do nothing until awaited or polled."},
+{t:"Operators",h:"Overload + with a trait",p:"Operators are traits in std::ops. Implement Add and + works on your type.",c:"impl Add for Point {\n    type Output = Point;\n    fn add(self, o: Point) -> Point {\n        Point { x: self.x + o.x }\n    }\n}",q:"What does implementing Add let you do?",o:["Use + on your type","Add a field","Add a crate"],a:0,e:"type Output is an associated type: a placeholder each implementation fills in."},
+{t:"Newtype",h:"Alias vs new type",p:"A type alias is just another name. A newtype wraps a value in a tuple struct, making a distinct type the compiler won’t mix up. The never type ! marks functions that don’t return.",c:"type Km = i32;\nstruct Meters(u32);",q:"What is the difference?",o:["An alias is the same type, a newtype is a new one","They are identical","A newtype is faster"],a:0,e:"A newtype stops you passing Meters where Seconds is expected."},
+{t:"unsafe",h:"Promises the compiler can’t check",p:"unsafe unlocks five extra abilities, such as dereferencing raw pointers and calling unsafe functions. The borrow checker still runs, and you are responsible for the rest.",c:"let r = &mut num as *mut i32;\nunsafe { *r += 1; }",q:"What does unsafe do?",o:["Allows a few extra actions you must verify yourself","Turns off the borrow checker","Makes code faster"],a:0,e:"Keep unsafe blocks tiny and wrap them in a safe function."},
+{t:"Patterns",h:"Guards and @ bindings",p:"A guard adds an extra if to a match arm. name @ pattern tests a range and keeps the value.",c:"match n {\n    id @ 3..=7 => println!(\"{id}\"),\n    x if x < 0 => println!(\"neg\"),\n    _ => {}\n}",q:"What does id @ 3..=7 do?",o:["Matches the range and binds the value to id","Compares to a variable called id","Sends an email"],a:0,e:"You can also destructure structs, tuples and enums in patterns, with .. to ignore the rest."},
+{t:"Docs",h:"Doc comments and release builds",p:"/// writes documentation that cargo doc turns into a web page. cargo build --release makes an optimized build, and cargo install installs binary crates.",c:"/// Adds one to a number.\npub fn plus_one(x: i32) -> i32 { x + 1 }",q:"What does /// create?",o:["A doc comment shown by cargo doc","An ordinary comment","A macro call"],a:0,e:"Workspaces let several related crates share one Cargo.lock and target folder."},
+{t:"Test types",h:"Unit and integration tests",p:"Unit tests sit beside the code in a #[cfg(test)] module. Integration tests live in a tests folder and use your crate like an outside user would.",c:"// tests/integration.rs\nuse myapp::add;\n#[test]\nfn works() { assert_eq!(add(1, 2), 3); }",q:"Where do integration tests go?",o:["A tests folder next to src","Inside src with cfg(test)","In Cargo.toml"],a:0,e:"Add #[should_panic] for code that should crash, and cargo test name to run one test."},
+{t:"Guessing game",h:"Compare with Ordering",p:"The Book’s first project reads a guess, parses it, and compares it to a secret number with cmp inside a loop.",c:"match guess.cmp(&secret) {\n    Ordering::Less => println!(\"Too small\"),\n    Ordering::Greater => println!(\"Too big\"),\n    Ordering::Equal => break,\n}",q:"What does cmp return?",o:["An Ordering: Less, Greater or Equal","A bool","An i32"],a:0,e:"The rand crate picks the secret, and parse turns the typed text into a number."},
+{t:"Web server",h:"Thread pools",p:"The Book’s last project is a web server. A thread pool keeps a fixed set of worker threads, so a flood of requests can’t exhaust the machine.",c:"let pool = ThreadPool::new(4);\npool.execute(|| handle(stream));",q:"Why use a thread pool?",o:["To cap how many threads run at once","To avoid writing closures","To make code compile faster"],a:0,e:"Workers receive jobs over a channel shared with Arc<Mutex<...>>, which ties together chapters on threads and smart pointers."}
+];
+let i=0,xp=0,done=[];
+try{const s=JSON.parse(localStorage.getItem("rib2")||"null");if(s){i=Math.min(s.i,L.length);xp=s.xp;done=s.done||[]}}catch(e){}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem("rib2",JSON.stringify({i,xp,done}))}catch(e){}}
+function bar(){$("bar").style.display="";$("home").style.display="";$("bar").innerHTML=L.map((_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("");setXp()}
+function show(){
+bar();const card=$("card");
+if(i>=L.length){card.innerHTML=`<h2>You just covered the core of Rust.</h2><p>${xp} XP across ${L.length} bites. That includes the parts people struggle with most: ownership, borrowing, lifetimes, traits and error handling.</p><p>Next, write real code in the Rust Playground (play.rust-lang.org) and read the first chapters of “The Rust Programming Language,” a free online book.</p><button class="go alt" id="re">Start over</button>`;
+$("re").onclick=()=>{i=0;xp=0;done=[];save();show()};return}
+const l=L[i];card.innerHTML=`<p class="t">Bite ${i+1} of ${L.length} · about 30 seconds</p><h2>${l.h}</h2><p>${l.p}</p><pre></pre><p class="q">${l.q}</p><div class="opts"></div><div class="fb" id="fb" role="status"></div><button class="go" id="next">${i===L.length-1?"Finish":"Next bite"}</button>`;
+card.querySelector("pre").textContent=l.c;
+const box=card.querySelector(".opts");let tries=0;
+l.o.forEach((txt,k)=>{const b=document.createElement("button");b.className="opt";b.textContent=txt;
+b.onclick=()=>{const fb=$("fb");
+if(k===l.a){b.classList.add("ok");box.querySelectorAll("button").forEach(x=>x.disabled=true);
+const g=tries===0?10:5;xp+=g;setXp();
+fb.className="fb show ok";fb.textContent="Right, +"+g+" XP. "+l.e;$("next").classList.add("show");$("next").focus()}
+else{tries++;b.classList.add("no","shake");b.disabled=true;fb.className="fb show no";fb.textContent="Not quite. Try another one."}};
+box.appendChild(b)});
+$("next").onclick=()=>{i++;save();show();window.scrollTo(0,0)}}
+const AQ=[
+[`Ownership`,`Does this compile?`,`let s1 = String::from("a");
+let s2 = s1.clone();
+println!("{s1} {s2}");`,`Yes, clone makes a separate copy`,`No, s1 was moved`,`No, clone is private`,`Only with mut`,`clone copies the heap data, so each variable owns its own text.`],
+[`Ownership`,`Why does this compile?`,`let n = 5;
+let m = n;
+println!("{n}");`,`Integers are Copy, so n stays valid`,`n was borrowed`,`println! makes a copy`,`It doesn’t compile`,`Simple types like numbers implement Copy. Assigning them duplicates the value instead of moving it.`],
+[`Ownership`,`What happens here?`,`fn take(s: String) {}
+let a = String::from("x");
+take(a);
+println!("{a}");`,`Error: a moved into take`,`Prints x`,`Warning only`,`Panics at runtime`,`Passing a String by value moves it. Pass &a to lend it instead.`],
+[`Ownership`,`When is a value freed?`,``,`When its owner goes out of scope`,`When a garbage collector runs`,`When you call free()`,`Only when the program exits`,`Rust inserts the cleanup (drop) automatically at the end of the owner’s scope.`],
+[`Borrowing`,`What does the compiler say?`,`let mut v = vec![1];
+let first = &v[0];
+v.push(2);
+println!("{first}");`,`Error: v is borrowed while pushing`,`Prints 1`,`Prints 2`,`Compiles with a warning`,`push may move the list to new memory, which would leave first pointing at nothing. The borrow rules stop that.`],
+[`Borrowing`,`Which is allowed at the same time?`,``,`Many & borrows`,`Two &mut borrows`,`One & and one &mut`,`Many &mut borrows`,`Many readers or exactly one writer, never both.`],
+[`Borrowing`,`s is a mut String. What is wrong?`,`fn add_bang(s: &mut String) { s.push('!'); }
+add_bang(&s);`,`The call needs &mut s`,`Nothing, it works`,`It needs *s`,`It needs s.clone()`,`The function asks for a mutable borrow, so you must pass &mut s.`],
+[`Types`,`What does inc(255) do in a debug build?`,`fn inc(x: u8) -> u8 { x + 1 }`,`Panics from overflow`,`Returns 256`,`Returns 0 always`,`Doesn’t compile`,`u8 tops out at 255. Debug builds panic on overflow. Use checked_add or wrapping_add to choose the behavior.`],
+[`Types`,`Which type does Rust pick for 42 when you give no annotation?`,``,`i32`,`i64`,`u32`,`usize`,`i32 is the default whole-number type and f64 is the default decimal type.`],
+[`Types`,`How do you read 2.5?`,`let t = (1, "a", 2.5);`,`t.2`,`t[2]`,`t->2`,`t.get(2)`,`Tuples are indexed with a dot and a number.`],
+[`Errors`,`What does ? require from the surrounding function?`,``,`It returns a compatible Result or Option`,`It returns ()`,`It must be main`,`It must be unsafe`,`? returns the error early, so the function must be able to return one.`],
+[`Errors`,`What is n?`,`let n = "x".parse::<i32>().unwrap_or(0);`,`0`,`The program panics`,`x`,`Err`,`unwrap_or supplies a default when parsing fails.`],
+[`Errors`,`Which is for bugs that should never happen?`,``,`panic!`,`Result`,`Option`,`?`,`Use Result for failures you expect (bad input), and panic for broken assumptions.`],
+[`Option`,`What is y?`,`let x: Option<i32> = Some(3);
+let y = x.map(|n| n * 2);`,`Some(6)`,`6`,`None`,`A compile error`,`map changes the value inside Some and leaves None alone.`],
+[`Traits`,`What does T: Display mean?`,`fn show<T: Display>(x: T) {}`,`T must implement Display`,`T is a variable named Display`,`T contains a Display field`,`T is converted to a String`,`A trait bound limits which types T can be.`],
+[`Traits`,`When would you pick dyn Trait over generics?`,``,`To mix different types in one Vec`,`When you want maximum speed`,`To avoid writing traits`,`Only for structs`,`Generics make a copy per type. dyn lets one list hold different types behind a pointer like Box.`],
+[`Traits`,`What does #[derive(Debug)] do?`,``,`Writes the Debug trait so {:?} works`,`Turns on debugging mode`,`Adds breakpoints`,`Makes the struct public`,`Derive macros generate common trait code for you.`],
+[`Lifetimes`,`What does the compiler say?`,`let r;
+{
+    let x = 5;
+    r = &x;
+}
+println!("{r}");`,`Error: x doesn’t live long enough`,`Prints 5`,`Prints 0`,`Compiles with a warning`,`x is dropped at the closing brace, so r would be a dangling reference.`],
+[`Lifetimes`,`What does 'static mean?`,``,`The reference is valid for the whole program`,`The value can’t be changed`,`It lives on the stack`,`It is a typed constant`,`Text written directly in your code, like "hi", is &'static str.`],
+[`Iterators`,`What is v?`,`let v: Vec<i32> = (1..=4).map(|x| x * 2).collect();`,`[2, 4, 6, 8]`,`[1, 2, 3, 4]`,`[2, 4, 6]`,`A compile error`,`1..=4 includes 4, and map doubles each item.`],
+[`Iterators`,`What does this print?`,`let it = v.iter().map(|x| println!("{x}"));`,`Nothing, iterators are lazy`,`Every item`,`Only the first`,`It doesn’t compile`,`Nothing runs until something like collect, sum or a for loop consumes the iterator.`],
+[`Pointers`,`Which gives several owners in one thread?`,``,`Rc<T>`,`Arc<T>`,`Box<T>`,`&T`,`Rc counts owners. Arc is the thread-safe version.`],
+[`Pointers`,`When does RefCell check the borrow rules?`,``,`At runtime`,`At compile time`,`Never`,`Only in release builds`,`Break the rules and it panics, so use it sparingly.`],
+[`Concurrency`,`Why Arc instead of Rc across threads?`,``,`Rc isn’t safe to share between threads`,`Arc is smaller`,`Rc is deprecated`,`Arc is always faster`,`Arc uses atomic counting. The compiler rejects Rc in thread::spawn.`],
+[`Concurrency`,`What does Mutex::lock give you?`,``,`A guard that unlocks when dropped`,`A copy of the value`,`A thread handle`,`Nothing, it just waits`,`Only one thread can hold the guard at a time.`],
+[`Patterns`,`What does this return for n = 5?`,`match n { 1..=5 => "low", _ => "high" }`,`low`,`high`,`A compile error`,`Nothing`,`1..=5 includes 5. _ catches everything else.`],
+[`Patterns`,`What must a match be?`,``,`Exhaustive, covering every case`,`Sorted by value`,`Ended with break`,`Always returning Option`,`Forget a case and Rust won’t compile.`],
+[`Games`,`Why multiply movement by delta time?`,`player.x += 300.0 * dt;`,`Speed matches at any frame rate`,`It makes the game slower`,`Rust requires it`,`It avoids collisions`,`dt is the seconds since the last frame.`],
+[`Cargo`,`Which command checks for errors without a full build?`,``,`cargo check`,`cargo run`,`cargo new`,`cargo add`,`cargo check is quicker. cargo clippy adds style and mistake suggestions.`],
+[`Slices`,`What is w?`,`let s = String::from("hello world");
+let w = &s[0..5];`,`hello`,`hello world`,`ello`,`A compile error`,`The end of a range is excluded. w is a &str pointing into s.`],
+[`Modules`,`Which keyword makes an item visible outside its module?`,``,`pub`,`open`,`export`,`public`,`Everything in Rust is private by default.`],
+[`Closures`,`Which closure trait lets the closure mutate captured state?`,``,`FnMut`,`Fn`,`FnOnce`,`Copy`,`Fn only reads, FnMut changes, and FnOnce consumes what it captured.`],
+[`Pointers`,`What happens when this value goes out of scope?`,`impl Drop for Guard {
+    fn drop(&mut self) { println!("bye"); }
+}`,`drop runs automatically`,`Nothing until you call drop()`,`It leaks`,`It panics`,`Rust calls drop for you, in reverse order of creation.`],
+[`Pointers`,`How do you stop two Rc values from leaking in a cycle?`,``,`Point one direction with Weak<T>`,`Wrap both in Box`,`Call clone twice`,`Use unsafe`,`Weak doesn’t count toward ownership, so the count can reach zero.`],
+[`Concurrency`,`What does Send mean?`,``,`The type can move to another thread`,`The type can be printed`,`The type is stored on the heap`,`The type implements Clone`,`Sync is the companion trait: safe to share by reference.`],
+[`Async`,`What happens if you call an async fn but never .await it?`,``,`Nothing runs`,`It runs in the background`,`It panics`,`It blocks forever`,`Futures are lazy. A runtime like tokio polls them.`],
+[`Patterns`,`What does n @ 1..=5 do?`,``,`Matches the range and binds it to n`,`Compares with a variable n`,`Skips the range`,`Is a syntax error`,`@ lets you test a value and also keep it.`],
+[`Traits`,`What does impl Add for Point let you do?`,``,`Write p1 + p2`,`Add a method to every type`,`Add a new crate`,`Add fields at runtime`,`std::ops traits define Rust’s operators.`],
+[`Unsafe`,`What does an unsafe block turn off?`,``,`Nothing, it only unlocks a few extra actions`,`The borrow checker`,`Type checking`,`All compiler checks`,`You still get checks. Unsafe lets you dereference raw pointers and call unsafe functions, as long as you uphold the rules.`],
+[`Cargo`,`Where do integration tests live?`,``,`In a tests folder next to src`,`Inside src with cfg(test)`,`In Cargo.toml`,`In target`,`Unit tests sit in the file they test.`],
+[`Ownership`,`What happens here?`,`let a = vec![1];
+let b = a;
+println!("{:?}", a);`,`Error: the value moved to b`,`Prints [1]`,`Prints []`,`Compiles with a warning`,`A Vec owns heap data, so assigning it moves it. Use a.clone() to keep both.`],
+[`Ownership`,`Which call makes an independent copy of a String?`,``,`s.clone()`,`&s`,`s.copy()`,`move s`,`clone duplicates the heap data. &s only borrows.`],
+[`Ownership`,`What happens to ownership?`,`fn make() -> String {
+    let s = String::from("hi");
+    s
+}
+let t = make();`,`It moves out of the function to t`,`s is freed, so t dangles`,`t borrows s`,`It is a compile error`,`Returning a value hands ownership to the caller. Nothing is freed.`],
+[`Borrowing`,`Does this compile?`,`let r1 = &s;
+let r2 = &s;
+println!("{r1} {r2}");`,`Yes, many shared borrows are fine`,`No, only one borrow is allowed`,`It needs mut`,`It needs clone`,`Many readers at once are safe.`],
+[`Borrowing`,`Can you use v after this call?`,`fn first(v: &Vec<i32>) -> i32 { v[0] }
+let n = first(&v);`,`Yes, it was only borrowed`,`No, it moved`,`Only after clone`,`Only if v is mut`,`A shared borrow ends when the function returns, and ownership never changed.`],
+[`Borrowing`,`What does the compiler say?`,`let mut s = String::from("a");
+let r = &s;
+s.push('b');
+println!("{r}");`,`Error: changed while borrowed`,`Prints ab`,`Prints a`,`Panics`,`r is still used after the push, so the shared borrow is still alive.`],
+[`Traits`,`What does the body inside the trait do?`,`trait Shape {
+    fn name(&self) -> String {
+        String::from("shape")
+    }
+}`,`Gives a default that types may override`,`Makes the method private`,`Is required in every impl`,`Runs once at compile time`,`A type that doesn’t write its own name uses the default.`],
+[`Iterators`,`What is total?`,`let total: i32 = [1, 2, 3].iter().sum();`,`6`,`3`,`[6]`,`Some(6)`,`sum consumes the iterator and adds everything.`],
+[`Iterators`,`Which adaptor keeps only items that pass a test?`,``,`filter`,`map`,`fold`,`zip`,`map changes items, fold combines them, and zip pairs two iterators.`],
+[`Iterators`,`What does enumerate add?`,`for (i, n) in names.iter().enumerate() { }`,`The index of each item`,`A lock on the list`,`A copy of each item`,`Sorting`,`You get (index, item) pairs.`],
+[`Iterators`,`What must you tell collect()?`,``,`The type to build, like Vec<_>`,`A mutex`,`A thread count`,`Nothing, it always makes a Vec`,`collect can build Vec, HashMap, String and more, so the compiler needs to know which.`],
+[`Pointers`,`What does *b do?`,`let b = Box::new(5);
+let n = *b + 1;`,`Reads the value inside the Box`,`Deletes the Box`,`Locks the Box`,`Copies the pointer`,`* follows the pointer to the value. n is 6.`],
+[`Pointers`,`What does Rc::clone(&a) do?`,``,`Adds an owner without copying the data`,`Deep-copies the data`,`Moves a`,`Locks a`,`It only bumps a counter, so it is cheap.`],
+[`Pointers`,`What does the Deref trait let you do?`,``,`Use * on a smart pointer like a reference`,`Free memory early`,`Share across threads`,`Overload +`,`That is why Box<T> can be used where a reference is expected.`],
+[`Concurrency`,`What does handle.join() do?`,``,`Waits for the thread to finish`,`Starts the thread`,`Cancels the thread`,`Copies the thread’s data`,`join blocks until the thread ends and returns its result.`],
+[`Concurrency`,`How does Rust prevent data races?`,``,`Ownership plus Send and Sync, checked at compile time`,`A runtime scanner`,`A garbage collector`,`It doesn’t`,`Unsafe sharing is rejected before the program runs.`],
+[`Extra`,`What happens here?`,`let x = 5;
+x += 1;`,`Error: x isn’t mut`,`x becomes 6`,`A warning only`,`A panic`,`Variables are immutable unless declared with let mut.`],
+[`Extra`,`What does v.pop() return?`,``,`Option<T>`,`T`,`Result<T, E>`,`bool`,`An empty Vec has nothing to pop, so the answer is None in that case.`],
+[`Extra`,`Which signature accepts both a String (as &s) and a string literal for read-only use?`,``,`fn f(s: &str)`,`fn f(s: String)`,`fn f(s: &mut String)`,`fn f(s: Box<str>)`,`&String converts to &str automatically, so &str is the most flexible input type.`],
+[`Extra`,`What is m["a"] afterward?`,`m.insert("a", 1);
+m.insert("a", 2);`,`2`,`1`,`Both values`,`It panics`,`insert replaces the old value for the same key.`],
+[`Extra`,`Which format spec prints with the Debug trait?`,``,`{:?}`,`{}`,`{:d}`,`{:s}`,`{} uses Display. {:#?} is pretty-printed Debug.`],
+[`Extra`,`What is the unit type?`,``,`()`,`void`,`null`,`None`,`() is the empty tuple. Functions that return nothing return it.`],
+[`Extra`,`What does this match give for None?`,`let r = match x {
+    Some(n) => n,
+    None => 0,
+};`,`0`,`It panics`,`None`,`A compile error`,`Both arms produce an i32, so r is a plain number.`],
+[`Extra`,`What does cargo add serde do?`,``,`Adds the crate to Cargo.toml as a dependency`,`Deletes serde`,`Runs your tests`,`Formats your code`,`Cargo downloads and builds it the next time you build.`],
+[`Extra`,`What does unwrap do on None?`,``,`Panics`,`Returns 0`,`Returns an empty string`,`Does nothing`,`Prefer match, if let, ? or unwrap_or in real code.`],
+[`Extra`,`What is the difference between 1..5 and 1..=5?`,``,`..= includes the end`,`.. includes the end`,`No difference`,`..= counts backward`,`1..5 gives 1, 2, 3, 4 and 1..=5 adds 5.`],
+[`Extra`,`What does #[derive(Clone)] give you?`,``,`The .clone() method`,`Automatic copying on assignment`,`Thread safety`,`A new crate`,`Clone is explicit. Copy is the trait that duplicates implicitly.`]
+];
+let aS={};
+function home(){
+$("bar").style.display="none";$("home").style.display="none";
+$("card").innerHTML=`<h2>Pick your path</h2><div class="opts"><button class="opt" id="b1"><b>Beginner</b><br>${i}/${L.length} bites done. One idea at a time, from installing Rust to threads and games.</button><button class="opt" id="b2"><b>Advanced</b><br>8 levels, 7 questions each. Keep your hearts to earn stars and unlock the next level.</button><button class="opt" id="b3"><b>Arcade</b><br>Ferris Dash: grab gems, dodge bugs, and answer a Rust question every 5 gems.</button></div>`;
+$("b1").onclick=show;$("b2").onclick=advMenu;$("b3").onclick=arcade}
+function advMenu(){
+$("home").style.display="";$("bar").style.display="none";
+const T=[...new Set(AQ.map(q=>q[0]))];
+$("card").innerHTML=`<h2>Practice mode</h2><p>Pick a topic or mix everything.</p><div class="opts" id="tp"></div>`;
+["Everything",...T].forEach(t=>{const b=document.createElement("button");b.className="opt";const n=t==="Everything"?AQ.length:AQ.filter(q=>q[0]===t).length;b.textContent=t+" ("+n+")";b.onclick=()=>adv(t);$("tp").appendChild(b)})}
+function adv(t){const q=AQ.filter(x=>t==="Everything"||x[0]===t).sort(()=>Math.random()-.5);aS={q,k:0,first:0,n:q.length,again:[],re:0};aq()}
+function aq(){
+if(aS.k>=aS.q.length){if(!aS.again.length)return fin();aS.q=aS.again;aS.again=[];aS.k=0;aS.re=1}
+const q=aS.q[aS.k],o=[q[3],q[4],q[5],q[6]].map((t,x)=>[t,x===0]).sort(()=>Math.random()-.5);
+$("card").innerHTML=`<p class="t">${q[0]} · ${aS.re?"Retry round":"Question "+(aS.k+1)+" of "+aS.q.length}</p><p class="q" id="qq"></p>${q[2]?"<pre></pre>":""}<div class="opts"></div><div class="fb" id="fb" role="status"></div><button class="go" id="nx">Next</button>`;
+$("qq").textContent=q[1];if(q[2])$("card").querySelector("pre").textContent=q[2];
+const box=$("card").querySelector(".opts");let miss=0;
+o.forEach(([t,ok])=>{const b=document.createElement("button");b.className="opt";b.textContent=t;
+b.onclick=()=>{const fb=$("fb");
+if(ok){b.classList.add("ok");box.querySelectorAll("button").forEach(x=>x.disabled=true);
+if(!miss&&!aS.re){aS.first++;xp+=5;$("xp").textContent=xp+" XP"}
+fb.className="fb show ok";fb.textContent="Right. "+q[7];$("nx").classList.add("show");$("nx").focus()}
+else{if(!miss)aS.again.push(q);miss=1;b.classList.add("no","shake");b.disabled=true;fb.className="fb show no";fb.textContent="Not quite. "+q[7]}};
+box.appendChild(b)});
+$("nx").onclick=()=>{aS.k++;save();aq()}}
+function fin(){
+$("card").innerHTML=`<h2>${aS.first} of ${aS.n} right on the first try</h2><p>${aS.first/aS.n>=.8?"Strong run. Try another topic.":"Good practice. Questions you missed already came back once, so run this topic again to lock them in."}</p><button class="go alt" id="ag">Practice more</button>`;$("ag").onclick=advMenu}
+const SEC=[["Ownership",["Ownership"]],["Borrowing",["Borrowing","Slices"]],["Types and tools",["Types","Modules","Cargo","Games"]],["Errors and patterns",["Errors","Option","Patterns"]],["Traits and lifetimes",["Traits","Lifetimes"]],["Closures and iterators",["Iterators","Closures"]],["Smart pointers",["Pointers"]],["Threads, async, unsafe",["Concurrency","Async","Unsafe"]]];
+let stars=[];try{stars=JSON.parse(localStorage.getItem("ribG")||"[]")}catch(e){}
+function rank(){return ["Crab egg","Hatchling","Crab","Rustacean","Borrow checker","Ferris"][Math.min(5,Math.floor(xp/150))]}
+function setXp(){$("xp").textContent=xp+" XP · "+rank()}
+function lv(n){return AQ.filter(q=>SEC[n][1].includes(q[0]))}
+function saveG(){try{localStorage.setItem("ribG",JSON.stringify(stars))}catch(e){}save()}
+let G={};
+function advMenu(){
+$("home").style.display="";$("bar").style.display="none";setXp();
+$("card").innerHTML=`<h2>Level map</h2><p>3 hearts per level. A wrong answer costs one heart. Clear a level to unlock the next. Fewer misses earn more stars.</p><div class="opts" id="tp"></div>`;
+SEC.forEach((s,n)=>{const b=document.createElement("button");b.className="opt";const open=n===0||stars[n-1]>0,st=stars[n]||0;
+b.disabled=!open;if(!open)b.style.opacity=.5;
+b.textContent=(open?"":"Locked · ")+"Level "+(n+1)+": "+s[0]+"   "+"★".repeat(st)+"☆".repeat(3-st);
+b.onclick=()=>play(n);$("tp").appendChild(b)})}
+function play(n){G={n,q:lv(n).sort(()=>Math.random()-.5),k:0,hp:3,st:0};gq()}
+function hud(){return "♥".repeat(G.hp)+"♡".repeat(3-G.hp)+(G.st>1?"  Combo x"+G.st:"")}
+function gq(){
+if(G.k>=G.q.length)return win();
+const q=G.q[G.k],o=[q[3],q[4],q[5],q[6]].map((t,x)=>[t,!x]).sort(()=>Math.random()-.5);
+$("bar").style.display="";$("bar").innerHTML=G.q.map((_,k)=>`<i class="${k<G.k?"done":k===G.k?"now":""}"></i>`).join("");
+$("card").innerHTML=`<p class="t">Level ${G.n+1}: ${SEC[G.n][0]} · ${G.k+1} of ${G.q.length}</p><p class="t" id="hp" style="font-size:18px;color:var(--rust)"></p><p class="q" id="qq"></p>${q[2]?"<pre></pre>":""}<div class="opts"></div><div class="fb" id="fb" role="status"></div><button class="go" id="nx">Next</button>`;
+$("hp").textContent=hud();$("qq").textContent=q[1];if(q[2])$("card").querySelector("pre").textContent=q[2];
+const box=$("card").querySelector(".opts");let miss=0;
+o.forEach(([t,ok])=>{const b=document.createElement("button");b.className="opt";b.textContent=t;
+b.onclick=()=>{const fb=$("fb");
+if(ok){b.classList.add("ok");box.querySelectorAll("button").forEach(x=>x.disabled=true);let g=0;
+if(!miss){G.st++;g=5+Math.min(G.st,5);xp+=g;setXp()}
+fb.className="fb show ok";fb.textContent=(g?"Right, +"+g+" XP. ":"Right. ")+q[7];$("hp").textContent=hud();$("nx").classList.add("show");$("nx").focus()}
+else{if(!miss){G.hp--;G.st=0;miss=1}b.classList.add("no","shake");b.disabled=true;$("hp").textContent=hud();
+fb.className="fb show no";fb.textContent="Not quite, lost a heart. "+q[7];
+if(G.hp<=0){box.querySelectorAll("button").forEach(x=>x.disabled=true);$("nx").textContent="Continue";$("nx").classList.add("show")}}};
+box.appendChild(b)});
+$("nx").onclick=()=>{if(G.hp<=0)return lose();G.k++;gq()}}
+function win(){
+const n=G.n,s=G.hp,b=20*s;xp+=b;stars[n]=Math.max(stars[n]||0,s);saveG();setXp();
+$("bar").style.display="none";
+$("card").innerHTML=`<h2>Level ${n+1} cleared ${"★".repeat(s)}${"☆".repeat(3-s)}</h2><p>+${b} bonus XP for the hearts you kept. ${n<SEC.length-1?"The next level is unlocked.":"You beat every level. You are a Rustacean."}</p>${n<SEC.length-1?'<button class="go alt" id="b1" style="margin-right:8px">Next level</button>':""}<button class="go alt" id="b2">Level map</button>`;
+if(n<SEC.length-1)$("b1").onclick=()=>play(n+1);$("b2").onclick=advMenu}
+function lose(){
+$("bar").style.display="none";
+$("card").innerHTML=`<h2>Out of hearts</h2><p>You got to question ${G.k+1} of ${G.q.length}. The explanations are worth rereading. Questions shuffle each try.</p><button class="go alt" id="b1" style="margin-right:8px">Try again</button><button class="go alt" id="b2">Level map</button>`;
+$("b1").onclick=()=>play(G.n);$("b2").onclick=advMenu}
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let gKey={},gOn=0;
+addEventListener("keydown",e=>{gKey[e.key]=1;if(gOn&&e.key.startsWith("Arrow"))e.preventDefault()});
+addEventListener("keyup",e=>{gKey[e.key]=0});
+function arcade(){
+$("home").style.display="";$("bar").style.display="none";setXp();gOn=0;
+$("card").innerHTML=`<h2>Ferris Dash</h2><p>Move Ferris to catch green gems. Dodge red bugs, which cost a heart. Every 5 gems the game freezes and asks a Rust question. A right answer gives XP and a heart back. A wrong one costs a heart.</p><p>Arrow keys or A and D, drag on the game, or hold the buttons.</p><button class="go alt" id="st">Start</button>`;
+$("st").onclick=gstart}
+function gstart(){
+const id=++gOn,W=360,H=440;
+$("card").innerHTML=`<p class="t" id="gh" style="font-size:17px;color:var(--rust)"></p><canvas id="cv" width="360" height="440" style="width:100%;max-width:360px;border-radius:12px;display:block;margin:0 auto;touch-action:none"></canvas><div style="display:flex;gap:10px;margin-top:10px"><button class="opt" id="gl" style="flex:1;text-align:center">◀</button><button class="opt" id="gr" style="flex:1;text-align:center">▶</button></div><div id="qa"></div>`;
+const cv=$("cv"),c=cv.getContext("2d");
+const shuf=()=>AQ.slice().sort(()=>Math.random()-.5);
+let M={x:158,hp:3,sc:0,gm:0,it:[],t:0,pause:0,btn:0,pool:shuf()},last=performance.now();
+const hold=(el,v)=>{el.onpointerdown=()=>M.btn=v;el.onpointerup=el.onpointerleave=el.onpointercancel=()=>M.btn=0};
+hold($("gl"),-1);hold($("gr"),1);
+cv.onpointermove=cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();M.x=Math.max(0,Math.min(W-44,(e.clientX-r.left)/r.width*W-22))};
+function over(){
+gOn=0;let b=0;try{b=+localStorage.getItem("ribB")||0}catch(e){}
+if(M.sc>b){b=M.sc;try{localStorage.setItem("ribB",b)}catch(e){}}
+xp+=M.sc*2;setXp();save();
+$("card").innerHTML=`<h2>Game over: ${M.sc} gems</h2><p>Best: ${b}. You earned ${M.sc*2} XP.</p><button class="go alt" id="b1" style="margin-right:8px">Play again</button><button class="go alt" id="b2">Home</button>`;
+$("b1").onclick=gstart;$("b2").onclick=home}
+function ask(){
+M.pause=1;if(!M.pool.length)M.pool=shuf();
+const q=M.pool.pop(),o=[q[3],q[4],q[5],q[6]].map((t,x)=>[t,!x]).sort(()=>Math.random()-.5),qa=$("qa");
+qa.innerHTML=`<p class="t" style="margin-top:16px">Quiz time: ${q[0]}</p><p class="q" id="gq"></p>${q[2]?"<pre></pre>":""}<div class="opts" id="gopt"></div><div class="fb" id="gf" role="status"></div><button class="go" id="gn">Keep going</button>`;
+$("gq").textContent=q[1];if(q[2])qa.querySelector("pre").textContent=q[2];
+const box=$("gopt");let miss=0;
+o.forEach(([t,ok])=>{const b=document.createElement("button");b.className="opt";b.textContent=t;
+b.onclick=()=>{const fb=$("gf");
+if(ok){b.classList.add("ok");box.querySelectorAll("button").forEach(x=>x.disabled=true);
+if(!miss){xp+=10;M.hp=Math.min(3,M.hp+1);setXp()}
+fb.className="fb show ok";fb.textContent=(miss?"Right. ":"Right, +10 XP and a heart. ")+q[7];$("gn").classList.add("show");$("gn").focus()}
+else{if(!miss){M.hp--;miss=1}b.classList.add("no","shake");b.disabled=true;
+fb.className="fb show no";fb.textContent="Not quite, lost a heart. "+q[7];
+if(M.hp<=0){box.querySelectorAll("button").forEach(x=>x.disabled=true);$("gn").textContent="Continue";$("gn").classList.add("show")}}};
+box.appendChild(b)});
+$("gn").onclick=()=>{qa.innerHTML="";if(M.hp<=0)return over();M.pause=0;last=performance.now()};
+qa.scrollIntoView({block:"nearest"})}
+function draw(){
+c.fillStyle="#0e1620";c.fillRect(0,0,W,H);
+c.font="600 15px JetBrains Mono,monospace";c.textAlign="center";
+for(const o of M.it){c.fillStyle=o.bug?"#ff6b5e":"#5fd6a0";c.fillRect(o.x,o.y,46,28);c.fillStyle="#0e1620";c.fillText(o.l,o.x+23,o.y+19)}
+c.fillStyle="#f0814a";c.fillRect(M.x,H-70,44,32);c.fillRect(M.x-8,H-60,8,12);c.fillRect(M.x+44,H-60,8,12);
+c.fillStyle="#fff";c.fillRect(M.x+10,H-62,7,7);c.fillRect(M.x+27,H-62,7,7);
+if(M.pause){c.fillStyle="rgba(0,0,0,.55)";c.fillRect(0,0,W,H);c.fillStyle="#fff";c.fillText("Answer below",W/2,H/2)}}
+function tick(now){
+if(id!==gOn||!$("cv"))return;
+const dt=Math.min(.05,(now-last)/1000);last=now;
+if(!M.pause){
+const d=(gKey.ArrowRight||gKey.d?1:0)-(gKey.ArrowLeft||gKey.a?1:0)+M.btn;
+M.x=Math.max(0,Math.min(W-44,M.x+d*260*dt));
+M.t+=dt;if(M.t>.8){M.t=0;const bug=Math.random()<.3;M.it.push({x:Math.random()*(W-46),y:-30,bug,l:rnd(bug?["null","GC","segv"]:["fn","let","mut","&","Vec","match"])})}
+const sp=130+M.sc*4;
+for(const o of M.it){o.y+=sp*dt;
+if(o.y+28>H-70&&o.y<H-38&&o.x<M.x+44&&o.x+46>M.x){o.dead=1;
+if(o.bug){M.hp--;if(M.hp<=0)return over()}
+else{M.sc++;M.gm++;if(M.gm%5===0)ask()}}
+else if(o.y>H)o.dead=1}
+M.it=M.it.filter(o=>!o.dead)}
+draw();$("gh").textContent="♥".repeat(M.hp)+"  Gems "+M.sc+"  ·  Quiz in "+(5-M.gm%5);
+requestAnimationFrame(tick)}
+requestAnimationFrame(tick)}
+$("home").onclick=home;setXp();home();
+</script>
+</body>
+</html>
